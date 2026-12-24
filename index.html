@@ -498,6 +498,7 @@
     const audioEl = document.getElementById('song-audio');
     const eqEl = document.getElementById('host-equalizer');
     const audioStatusText = document.getElementById('audio-status-text');
+    const AUDIO_CLIP_SECONDS = 10;
 
     async function initFirebase() {
       try {
@@ -622,6 +623,13 @@
     audioEl.addEventListener('play', () => eqEl.classList.add('eq-playing'));
     audioEl.addEventListener('pause', () => eqEl.classList.remove('eq-playing'));
     audioEl.addEventListener('ended', () => eqEl.classList.remove('eq-playing'));
+    audioEl.addEventListener('timeupdate', () => {
+      if (audioEl.currentTime >= AUDIO_CLIP_SECONDS) {
+        audioEl.pause();
+        audioEl.currentTime = AUDIO_CLIP_SECONDS;
+        audioStatusText.textContent = '⏹️ Fragmento terminado (10s desde el inicio).';
+      }
+    });
 
     async function loadSongAudio(song) {
       audioEl.pause();
@@ -632,10 +640,11 @@
         const data = await res.json();
         if (data.results && data.results.length > 0 && data.results[0].previewUrl) {
           audioEl.src = data.results[0].previewUrl;
+          audioEl.currentTime = 0;
           audioEl.load();
           try {
             await audioEl.play();
-            audioStatusText.textContent = '🎶 Reproduciendo fragmento oficial (30s)...';
+            audioStatusText.textContent = '🎶 Reproduciendo los primeros 10s...';
           } catch (playErr) {
             audioStatusText.textContent = '⚠️ Pulsa "Reproducir Audio" para iniciar el sonido.';
           }
@@ -649,8 +658,9 @@
 
     document.getElementById('audio-play-btn').addEventListener('click', () => {
       if (audioEl.src) {
+        if (audioEl.currentTime >= AUDIO_CLIP_SECONDS) audioEl.currentTime = 0;
         audioEl.play().then(() => {
-          audioStatusText.textContent = '🎶 Reproduciendo fragmento...';
+          audioStatusText.textContent = '🎶 Reproduciendo los primeros 10s...';
         }).catch(() => showToast('No se pudo reproducir el audio.'));
       } else {
         showToast('Primero carga o inicia una canción.');
@@ -665,7 +675,7 @@
     document.getElementById('audio-restart-btn').addEventListener('click', () => {
       audioEl.currentTime = 0;
       audioEl.play().catch(() => {});
-      audioStatusText.textContent = '🔁 Reiniciando fragmento...';
+      audioStatusText.textContent = '🔁 Reiniciando los primeros 10s...';
     });
 
     document.getElementById('local-mp3-input').addEventListener('change', (e) => {
@@ -673,8 +683,9 @@
       if (!file) return;
       const objUrl = URL.createObjectURL(file);
       audioEl.src = objUrl;
+      audioEl.currentTime = 0;
       audioEl.play().catch(() => {});
-      audioStatusText.textContent = `🎵 Reproduciendo archivo local: ${file.name}`;
+      audioStatusText.textContent = `🎵 Reproduciendo los primeros 10s: ${file.name}`;
     });
 
     // =========================================================
@@ -779,6 +790,7 @@
       role = 'player';
       playerName = nameVal;
       currentRoomCode = codeVal;
+      lastRenderedSongIndex = -1;
       playerStreak = 0;
       playerAnsweredSongIndex = -1;
 

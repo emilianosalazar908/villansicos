@@ -336,6 +336,10 @@
             <div class="bg-black/30 rounded-2xl p-3 text-center text-sm font-bold">
               Han respondido: <span id="host-answered-count" class="text-amber-300">0 / 0</span> jugadores
             </div>
+            <div id="host-round-countdown" class="hidden rounded-2xl bg-amber-500/20 border border-amber-300/50 p-4 text-center">
+              <div class="text-sm font-bold text-amber-200">Siguiente canción en</div>
+              <div id="host-countdown-number" class="text-5xl font-display font-bold text-white">3</div>
+            </div>
 
             <!-- Botones de control de partida -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-white/10">
@@ -422,6 +426,11 @@
         <div id="player-feedback-card" class="hidden glass-card rounded-2xl p-4 text-center border-2">
           <div id="player-feedback-title" class="text-xl font-display font-bold"></div>
           <div id="player-feedback-detail" class="text-sm text-white/90 mt-1"></div>
+          <div id="player-round-podium" class="hidden mt-4 space-y-2 text-left"></div>
+        </div>
+        <div id="player-round-countdown" class="hidden glass-card rounded-2xl p-4 text-center border border-amber-300/50 bg-amber-500/20">
+          <div class="text-sm font-bold text-amber-200">Siguiente canción en</div>
+          <div id="player-countdown-number" class="text-5xl font-display font-bold text-white">3</div>
         </div>
       </div>
 
@@ -493,6 +502,10 @@
     let lastRenderedSongIndex = -1;
     let playerAnsweredSongIndex = -1;
     let playerStreak = 0;
+    let revealInProgress = false;
+    let countdownScheduledForIndex = -1;
+    let countdownAdvanceInProgress = false;
+    let countdownTimer = null;
 
     const fbStatus = document.getElementById('fb-status');
     const audioEl = document.getElementById('song-audio');
@@ -623,6 +636,9 @@
     audioEl.addEventListener('play', () => eqEl.classList.add('eq-playing'));
     audioEl.addEventListener('pause', () => eqEl.classList.remove('eq-playing'));
     audioEl.addEventListener('ended', () => eqEl.classList.remove('eq-playing'));
+    audioEl.addEventListener('loadedmetadata', () => {
+      audioEl.currentTime = 0;
+    });
     audioEl.addEventListener('timeupdate', () => {
       if (audioEl.currentTime >= AUDIO_CLIP_SECONDS) {
         audioEl.pause();
@@ -630,6 +646,79 @@
         audioStatusText.textContent = '⏹️ Fragmento terminado (10s desde el inicio).';
       }
     });
+
+    function clearCountdownTimer() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+    }
+
+    function renderCountdown(data) {
+      const hostBox = document.getElementById('host-round-countdown');
+      const playerBox = document.getElementById('player-round-countdown');
+      const hostNumber = document.getElementById('host-countdown-number');
+      const playerNumber = document.getElementById('player-countdown-number');
+
+      if (data.status !== 'countdown' || !data.countdownEndsAt) {
+        clearCountdownTimer();
+        hostBox?.classList.add('hidden');
+        playerBox?.classList.add('hidden');
+        return;
+      }
+
+      hostBox?.classList.remove('hidden');
+      playerBox?.classList.remove('hidden');
+
+      const update = async () => {
+        const secondsLeft = Math.max(0, Math.ceil((data.countdownEndsAt - Date.now()) / 1000));
+        if (hostNumber) hostNumber.textContent = secondsLeft || '1';
+        if (playerNumber) playerNumber.textContent = secondsLeft || '1';
+
+        if (Date.now() >= data.countdownEndsAt) {
+          clearCountdownTimer();
+          if (role === 'host' && !countdownAdvanceInProgress && currentRoomData?.status === 'countdown') {
+            countdownAdvanceInProgress = true;
+            const nextIdx = (currentRoomData.currentSongIndex || 0) + 1;
+            await updateDoc(roomDocRef(currentRoomCode), nextIdx >= SONGS.length
+              ? { status: 'finished' }
+              : { status: 'playing', currentSongIndex: nextIdx, songStartedAt: Date.now() });
+          }
+        }
+      };
+
+      clearCountdownTimer();
+      update();
+      countdownTimer = setInterval(update, 250);
+    }
+
+    async function maybeRevealWhenAllAnswered() {
+      if (role !== 'host' || !currentRoomData || currentRoomData.status !== 'playing' || revealInProgress) return;
+      if (localPlayersList.length === 0) return;
+      const idx = currentRoomData.currentSongIndex || 0;
+      const everyoneAnswered = localPlayersList.every((p) => p.answeredSongIndex === idx);
+      if (!everyoneAnswered) return;
+
+      revealInProgress = true;
+      try {
+        await updateDoc(roomDocRef(currentRoomCode), { status: 'revealed', revealedAt: Date.now() });
+      } finally {
+        revealInProgress = false;
+      }
+    }
+
+    async function scheduleNextRound(data) {
+      const idx = data.currentSongIndex || 0;
+      if (data.status !== 'revealed' || countdownScheduledForIndex === idx) return;
+      countdownScheduledForIndex = idx;
+      setTimeout(async () => {
+        if (currentRoomData?.status !== 'revealed' || (currentRoomData.currentSongIndex || 0) !== idx) return;
+        await updateDoc(roomDocRef(currentRoomCode), {
+          status: 'countdown',
+          countdownEndsAt: Date.now() + 3000
+        });
+      }, 1500);
+    }
 
     async function loadSongAudio(song) {
       audioEl.pause();
@@ -699,6 +788,8 @@
       role = 'host';
       currentRoomCode = generateRoomCode();
       lastRenderedSongIndex = -1;
+      countdownScheduledForIndex = -1;
+      countdownAdvanceInProgress = false;
 
       await setDoc(roomDocRef(currentRoomCode), {
         status: 'lobby',
@@ -791,6 +882,8 @@
       playerName = nameVal;
       currentRoomCode = codeVal;
       lastRenderedSongIndex = -1;
+      countdownScheduledForIndex = -1;
+      countdownAdvanceInProgress = false;
       playerStreak = 0;
       playerAnsweredSongIndex = -1;
 
@@ -884,6 +977,8 @@
         list.sort((a, b) => (b.score || 0) - (a.score || 0));
         localPlayersList = list;
         renderPlayersLists();
+        if (role === 'player' && currentRoomData) renderPlayerView(currentRoomData);
+        maybeRevealWhenAllAnswered();
       }, (err) => console.error('Players snapshot error:', err));
     }
 
@@ -906,23 +1001,28 @@
       if (data.status === 'lobby') {
         statusLabel.textContent = 'Sala de espera';
         lobbyPanel.classList.remove('hidden');
-      } else if (data.status === 'playing' || data.status === 'revealed') {
+      } else if (data.status === 'playing' || data.status === 'revealed' || data.status === 'countdown') {
         gamePanel.classList.remove('hidden');
         gamePanel.classList.add('flex');
         document.getElementById('host-category-pill').textContent = `${song.category} • ¡Escucha con atención!`;
 
         if (data.status === 'playing') {
+          countdownAdvanceInProgress = false;
           statusLabel.textContent = 'Reproduciendo';
           revealBox.classList.add('hidden');
           if (lastRenderedSongIndex !== idx) {
             lastRenderedSongIndex = idx;
             loadSongAudio(song);
           }
-        } else {
+        } else if (data.status === 'revealed') {
           statusLabel.textContent = 'Respuesta revelada';
           document.getElementById('host-revealed-title').textContent = song.title;
           revealBox.classList.remove('hidden');
+          scheduleNextRound(data);
+        } else {
+          statusLabel.textContent = 'Preparando siguiente canción';
         }
+        renderCountdown(data);
       } else if (data.status === 'finished') {
         statusLabel.textContent = 'Finalizado';
         finishedPanel.classList.remove('hidden');
@@ -946,7 +1046,7 @@
 
       if (data.status === 'lobby') {
         lobbyPanel.classList.remove('hidden');
-      } else if (data.status === 'playing' || data.status === 'revealed') {
+      } else if (data.status === 'playing' || data.status === 'revealed' || data.status === 'countdown') {
         gamePanel.classList.remove('hidden');
         gamePanel.classList.add('flex');
         document.getElementById('player-round-status').textContent = `Canción ${idx + 1} de ${SONGS.length}`;
@@ -967,7 +1067,7 @@
           });
         }
 
-        if (data.status === 'revealed') {
+        if (data.status === 'revealed' || data.status === 'countdown') {
           document.querySelectorAll('#player-options-grid .kahoot-btn').forEach((b) => (b.disabled = true));
           const myData = localPlayersList.find((p) => p.id === currentUser.uid);
           const won = myData && myData.answeredSongIndex === idx && myData.isCorrect;
@@ -979,8 +1079,13 @@
             fb.classList.add('border-rose-400', 'bg-rose-950/60');
             document.getElementById('player-feedback-title').textContent = '😅 No era esa';
           }
-          document.getElementById('player-feedback-detail').textContent = `Era: "${song.title}"`;
+          document.getElementById('player-score-badge').textContent = `${(myData?.score || 0).toLocaleString('es-MX')} pts`;
+          document.getElementById('player-feedback-detail').textContent = `Era: "${song.title}" • Puntuación: ${(myData?.score || 0).toLocaleString('es-MX')} pts`;
+          const roundPodium = document.getElementById('player-round-podium');
+          roundPodium.classList.remove('hidden');
+          renderPodium('player-round-podium');
         }
+        renderCountdown(data);
       } else if (data.status === 'finished') {
         finishedPanel.classList.remove('hidden');
         const myData = localPlayersList.find((p) => p.id === currentUser.uid);

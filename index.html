@@ -510,6 +510,7 @@
     let clipStopTimer = null;
     let preparedAudioSongIndex = -1;
     let playerTransitionScheduledForIndex = -1;
+    let audioLoadToken = 0;
 
     const fbStatus = document.getElementById('fb-status');
     const audioEl = document.getElementById('song-audio');
@@ -780,6 +781,7 @@
     }
 
     async function loadSongAudio(song, autoplay = true) {
+      const thisLoadToken = ++audioLoadToken;
       audioEl.pause();
       audioEl.currentTime = 0;
       preparedAudioSongIndex = -1;
@@ -789,9 +791,11 @@
         const res = await fetch(url);
         const data = await res.json();
         if (data.results && data.results.length > 0 && data.results[0].previewUrl) {
+          if (thisLoadToken !== audioLoadToken) return;
           audioEl.src = data.results[0].previewUrl;
           audioEl.load();
           await waitForAudioMetadata();
+          if (thisLoadToken !== audioLoadToken) return;
           audioEl.currentTime = 0;
           preparedAudioSongIndex = SONGS.indexOf(song);
           if (!autoplay) {
@@ -799,7 +803,9 @@
             return;
           }
           try {
+            if (thisLoadToken !== audioLoadToken) return;
             await playAudioFromBeginning();
+            if (thisLoadToken !== audioLoadToken) return;
             audioStatusText.textContent = '🎶 Reproduciendo los primeros 10s...';
           } catch (playErr) {
             audioStatusText.textContent = '⚠️ Pulsa "Reproducir Audio" para iniciar el sonido.';

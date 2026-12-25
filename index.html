@@ -509,6 +509,7 @@
     let countdownTimer = null;
     let clipStopTimer = null;
     let preparedAudioSongIndex = -1;
+    let playerTransitionScheduledForIndex = -1;
 
     const fbStatus = document.getElementById('fb-status');
     const audioEl = document.getElementById('song-audio');
@@ -721,6 +722,8 @@
             await updateDoc(roomDocRef(currentRoomCode), nextIdx >= SONGS.length
               ? { status: 'finished' }
               : { status: 'playing', currentSongIndex: nextIdx, songStartedAt: Date.now() });
+          } else if (role === 'player') {
+            refreshPlayerAfterCountdown();
           }
         }
       };
@@ -753,13 +756,33 @@
         if (currentRoomData?.status !== 'revealed' || (currentRoomData.currentSongIndex || 0) !== idx) return;
         await updateDoc(roomDocRef(currentRoomCode), {
           status: 'countdown',
-          countdownEndsAt: Date.now() + 3000
+          countdownEndsAt: Date.now() + 3000,
+          nextSongIndex: idx + 1
         });
       }, 1500);
     }
 
+    async function refreshPlayerAfterCountdown(attempt = 0) {
+      if (role !== 'player' || !currentRoomCode || attempt > 10) return;
+      try {
+        const snap = await getDoc(roomDocRef(currentRoomCode));
+        if (!snap.exists()) return;
+        const freshData = snap.data();
+        if (freshData.status === 'playing' || freshData.status === 'finished') {
+          currentRoomData = freshData;
+          renderPlayerView(freshData);
+        } else if (freshData.status === 'countdown') {
+          setTimeout(() => refreshPlayerAfterCountdown(attempt + 1), 250);
+        }
+      } catch (err) {
+        console.warn('No se pudo actualizar la ronda del jugador:', err);
+      }
+    }
+
     async function loadSongAudio(song, autoplay = true) {
       audioEl.pause();
+      audioEl.currentTime = 0;
+      preparedAudioSongIndex = -1;
       audioStatusText.textContent = 'Buscando audio oficial en iTunes...';
       try {
         const url = `https://itunes.apple.com/search?term=${encodeURIComponent(song.query)}&entity=song&limit=1`;
@@ -935,6 +958,7 @@
       playerName = nameVal;
       currentRoomCode = codeVal;
       playerRenderedSongIndex = -1;
+      playerTransitionScheduledForIndex = -1;
       countdownScheduledForIndex = -1;
       countdownAdvanceInProgress = false;
       playerStreak = 0;
@@ -1145,6 +1169,10 @@
           const roundPodium = document.getElementById('player-round-podium');
           roundPodium.classList.remove('hidden');
           renderPodium('player-round-podium');
+          if (data.status === 'revealed' && playerTransitionScheduledForIndex !== idx) {
+            playerTransitionScheduledForIndex = idx;
+            setTimeout(() => refreshPlayerAfterCountdown(), 4500);
+          }
         }
         renderCountdown(data);
       } else if (data.status === 'finished') {

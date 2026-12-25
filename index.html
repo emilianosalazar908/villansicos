@@ -1,42 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Adivina la Canción o Villancico Navideño</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fuentes -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet">
-  <!-- Tone.js para efectos de sonido sutiles -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <!-- Canvas Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-
+  <title>Adivina la Canción o el Villancico</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
-      --xmas-red: #b91c1c;
-      --xmas-pine: #0b2b26;
-      --xmas-gold: #f59e0b;
+      --bg-1: #0b2219;
+      --bg-2: #153b2c;
+      --bg-3: #1f4d3a;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --red: #b91c1c;
+      --red-hover: #991b1b;
+      --green: #15803d;
+      --green-dark: #14532d;
+      --gold: #ca8a04;
+      --border: #e2e8f0;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
     }
 
     body {
-      font-family: 'Montserrat', sans-serif;
-      background: radial-gradient(circle at top right, #4c0d1c 0%, #1a0c24 42%, #07221d 100%);
-      color: #ffffff;
-      min-height: 100vh;
-      overflow-x: hidden;
       margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-3), var(--bg-1) 70%);
+      color: var(--text);
+      overflow-x: hidden;
     }
 
-    h1, h2, h3, .font-display {
-      font-family: 'Fredoka', sans-serif;
-    }
-
-    /* Nieve decorativa */
-    .snow-container {
+    .snow-layer {
       position: fixed;
       inset: 0;
       pointer-events: none;
@@ -46,1237 +46,695 @@
 
     .snowflake {
       position: absolute;
-      top: -10px;
+      top: -12px;
       color: rgba(255, 255, 255, 0.55);
       user-select: none;
-      animation: fall linear infinite;
+      animation: snowfall linear infinite;
     }
 
-    @keyframes fall {
-      to { transform: translateY(105vh) rotate(360deg); }
+    @keyframes snowfall {
+      0% {
+        transform: translateY(-10px) translateX(0);
+      }
+      50% {
+        transform: translateY(50vh) translateX(14px);
+      }
+      100% {
+        transform: translateY(105vh) translateX(-10px);
+      }
     }
 
-    /* Tarjeta Glassmorphism */
-    .glass-card {
-      background: rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-
-    /* Botones estilo Kahoot */
-    .kahoot-btn {
+    .app {
       position: relative;
-      border-radius: 18px;
-      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      text-align: left;
-      min-height: 92px;
-      padding: 1rem 1.25rem;
-      border: none;
+      z-index: 1;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+
+    .hero {
+      text-align: center;
       color: #ffffff;
-      font-weight: 800;
-      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.35), 0 12px 24px rgba(0, 0, 0, 0.3);
+      margin-bottom: 20px;
     }
 
-    .kahoot-btn:hover:not(:disabled) {
-      filter: brightness(1.08);
-      transform: translateY(-2px);
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.6rem, 4vw, 2.3rem);
+      letter-spacing: -0.02em;
     }
 
-    .kahoot-btn:active:not(:disabled) {
-      transform: translateY(5px);
-      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    .hero p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.98rem;
     }
 
-    .kahoot-btn:disabled {
-      cursor: default;
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
     }
 
-    .btn-red { background: linear-gradient(135deg, #e11d48, #be123c); }
-    .btn-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
-    .btn-yellow { background: linear-gradient(135deg, #f59e0b, #d97706); }
-    .btn-green { background: linear-gradient(135deg, #16a34a, #15803d); }
-
-    /* Botón CTA */
-    .cta-btn {
-      background: linear-gradient(90deg, #f59e0b, #dc2626, #f59e0b);
-      background-size: 200% auto;
-      box-shadow: 0 6px 0 #7f1d1d, 0 12px 28px rgba(220, 38, 38, 0.35);
-      transition: all 0.2s ease;
-    }
-    .cta-btn:hover { background-position: right center; transform: translateY(-2px); }
-    .cta-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #7f1d1d; }
-
-    /* Pantallas */
-    .screen { display: none; animation: fadeSlideIn 0.35s ease forwards; }
-    .screen.active { display: flex; }
-
-    @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    .top-bar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
     }
 
-    /* Ecualizador animado */
-    .eq-bar {
-      width: 7px;
-      border-radius: 9999px;
-      background: linear-gradient(180deg, #fde68a, #f59e0b, #ef4444);
-      height: 10px;
-      transition: height 0.2s ease;
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.25);
     }
 
-    .eq-playing .eq-bar {
-      animation: eqBounce 0.9s ease-in-out infinite alternate;
+    .card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
-    .eq-playing .eq-bar:nth-child(1) { animation-duration: 0.55s; animation-delay: 0.05s; }
-    .eq-playing .eq-bar:nth-child(2) { animation-duration: 0.75s; animation-delay: 0.2s; }
-    .eq-playing .eq-bar:nth-child(3) { animation-duration: 0.5s; animation-delay: 0.1s; }
-    .eq-playing .eq-bar:nth-child(4) { animation-duration: 0.85s; animation-delay: 0.3s; }
-    .eq-playing .eq-bar:nth-child(5) { animation-duration: 0.6s; animation-delay: 0.15s; }
-    .eq-playing .eq-bar:nth-child(6) { animation-duration: 0.7s; animation-delay: 0.25s; }
-    .eq-playing .eq-bar:nth-child(7) { animation-duration: 0.48s; animation-delay: 0.08s; }
-    .eq-playing .eq-bar:nth-child(8) { animation-duration: 0.8s; animation-delay: 0.18s; }
-    .eq-playing .eq-bar:nth-child(9) { animation-duration: 0.62s; animation-delay: 0.22s; }
 
-    @keyframes eqBounce {
-      0% { height: 10px; }
-      50% { height: 48px; }
-      100% { height: 22px; }
+    .card h2,
+    .card h3 {
+      margin: 0;
+    }
+
+    .muted {
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 12px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 1rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .input:focus,
+    .select:focus {
+      outline: 2px solid var(--green);
+      border-color: var(--green);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--red-hover);
+    }
+
+    .btn-secondary {
+      background: var(--green-dark);
+      color: #ffffff;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #0f3f22;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    .btn-ghost {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .btn-option {
+      width: 100%;
+      text-align: left;
+      padding: 16px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-option:hover {
+      border-color: var(--green);
+      background: #f0fdf4;
+      transform: translateY(-1px);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), var(--gold), var(--red));
+      transition: width 0.1s linear;
+    }
+
+    .audio-wave {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 16px;
+    }
+
+    .audio-wave span {
+      display: block;
+      width: 3px;
+      background: var(--red);
+      border-radius: 2px;
+      animation: wavePulse 0.7s ease-in-out infinite alternate;
+    }
+
+    .audio-wave span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .audio-wave span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes wavePulse {
+      from {
+        height: 4px;
+      }
+      to {
+        height: 16px;
+      }
+    }
+
+    .countdown-box {
+      text-align: center;
+      padding: 40px 16px;
+    }
+
+    .countdown-num {
+      font-size: clamp(4.5rem, 15vw, 7rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--red);
+      margin: 14px 0;
+      animation: popIn 0.35s ease;
+    }
+
+    @keyframes popIn {
+      from {
+        transform: scale(0.7);
+        opacity: 0.3;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .notice {
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .notice-ok {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+
+    .notice-warn {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+
+    .notice-err {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .badge-ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .badge-gold {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge-red {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .song-reveal {
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #fef2f2, #fffbeb);
+      border: 1px solid #fecaca;
+    }
+
+    .song-reveal h2 {
+      margin: 4px 0;
+      color: var(--red);
+    }
+
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .podium-card {
+      padding: 16px 12px;
+      border-radius: 14px;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .podium-card.rank-1 {
+      background: linear-gradient(180deg, #fef9c3, #fffbeb);
+      border-color: #facc15;
+    }
+
+    .podium-card.rank-2 {
+      background: linear-gradient(180deg, #f1f5f9, #ffffff);
+      border-color: #cbd5e1;
+    }
+
+    .podium-card.rank-3 {
+      background: linear-gradient(180deg, #ffedd5, #fff7ed);
+      border-color: #fdba74;
+    }
+
+    .podium-medal {
+      font-size: 1.65rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .invite-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px dashed #86efac;
+    }
+
+    .room-code-big {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.4rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: var(--green-dark);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .text-form {
+      display: flex;
+      gap: 10px;
+    }
+
+    .text-form .input {
+      flex: 1;
+    }
+
+    @media (max-width: 560px) {
+      .card {
+        padding: 18px;
+      }
+      .text-form {
+        flex-direction: column;
+      }
     }
   </style>
 </head>
-<body class="flex flex-col items-center justify-between p-3 sm:p-6">
+<body>
+  <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
 
-  <!-- Nieve de fondo -->
-  <div id="snow-container" class="snow-container" aria-hidden="true"></div>
+  <main class="app">
+    <header class="hero" id="heroHeader">
+      <h1>Adivina la Canción o el Villancico</h1>
+      <p>10 rondas sincronizadas · Clásicos en español y pop navideño en inglés</p>
+    </header>
 
-  <!-- Toast de notificaciones (sin alert/confirm) -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-red-600/95 text-white font-bold shadow-2xl border border-red-300/40 text-sm sm:text-base text-center max-w-md"></div>
-
-  <!-- Audio HTML5 oculto para los previews oficiales de iTunes o MP3 local -->
-  <audio id="song-audio" preload="auto" crossorigin="anonymous"></audio>
-
-  <!-- Header -->
-  <header class="relative z-10 w-full max-w-6xl flex items-center justify-between gap-3 mb-3">
-    <div class="flex items-center gap-2">
-      <span class="text-2xl sm:text-3xl">🎄</span>
-      <span class="font-display font-bold text-base sm:text-xl text-amber-200">
-        Adivina la Canción Navideña
-      </span>
-    </div>
-    <div class="flex items-center gap-2">
-      <span id="room-badge" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-300/40 text-amber-200 font-extrabold text-xs sm:text-sm">
-        Sala: ----
-      </span>
-      <span id="fb-status" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-[11px] sm:text-xs font-bold text-white/80">
-        Conectando...
-      </span>
-    </div>
-  </header>
-
-  <!-- CONTENIDO PRINCIPAL -->
-  <main class="relative z-10 w-full max-w-6xl flex-1 flex flex-col justify-center">
-
-    <!-- =================================================== -->
-    <!-- 1. PANTALLA DE INICIO (SELECCIÓN DE ROL)            -->
-    <!-- =================================================== -->
-    <section id="role-screen" class="screen active flex-col items-center w-full">
-      <div class="glass-card w-full max-w-4xl rounded-3xl p-6 sm:p-10 text-center">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-600/30 border border-red-300/40 text-amber-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider mb-4">
-          🎶 Lotería / Kahoot Musical en Tiempo Real
-        </div>
-        <h1 class="text-3xl sm:text-5xl font-bold leading-tight mb-3 text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-white to-emerald-300">
-          Adivina la Canción o Villancico Navideño
-        </h1>
-        <p class="text-white/80 text-sm sm:text-base max-w-2xl mx-auto mb-8">
-          ¡Escucha con atención las <strong>10 canciones originales</strong>! El moderador controla la sala y la música en vivo; los jugadores responden desde su celular.
-        </p>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
-          <!-- Opción Moderador (Host) -->
-          <div class="rounded-3xl bg-black/30 border border-amber-300/35 p-6 flex flex-col justify-between gap-4">
-            <div>
-              <div class="text-3xl mb-2">🎙️</div>
-              <h2 class="text-2xl font-display font-bold text-amber-300 mb-1">Soy Moderador (Host)</h2>
-              <p class="text-sm text-white/75">
-                Crea una sala nueva, proyecta la pantalla, reproduce las canciones oficiales y controla el ritmo de la partida.
-              </p>
-            </div>
-            <button id="create-room-btn" class="cta-btn w-full py-3.5 rounded-2xl font-display font-bold text-lg text-white">
-              🎄 Crear Sala Nueva
-            </button>
-          </div>
-
-          <!-- Opción Jugador -->
-          <div class="rounded-3xl bg-black/30 border border-emerald-300/35 p-6 flex flex-col justify-between gap-4">
-            <div>
-              <div class="text-3xl mb-2">📱</div>
-              <h2 class="text-2xl font-display font-bold text-emerald-300 mb-3">Unirme como Jugador</h2>
-              <div class="space-y-3">
-                <div>
-                  <label for="join-name" class="block text-xs font-bold text-white/80 mb-1">Tu nombre o apodo</label>
-                  <input id="join-name" type="text" maxlength="20" placeholder="Ej. Rodolfo, Sofía..."
-                    class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 focus:border-emerald-400 focus:outline-none text-white placeholder-white/40 font-bold" />
-                </div>
-                <div>
-                  <label for="join-code" class="block text-xs font-bold text-white/80 mb-1">Código de la sala (4 letras)</label>
-                  <input id="join-code" type="text" maxlength="4" placeholder="NAVI"
-                    class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 focus:border-emerald-400 focus:outline-none text-white placeholder-white/40 font-extrabold uppercase tracking-widest text-center text-lg" />
-                </div>
-              </div>
-            </div>
-            <button id="join-room-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 font-display font-bold text-lg text-white shadow-lg transition">
-              🚀 Entrar a la Sala
-            </button>
-          </div>
-        </div>
+    <div class="top-bar hidden" id="topBar">
+      <div class="top-bar-group">
+        <span class="pill">Sala: <strong id="topRoomCode">-</strong></span>
+        <span class="pill">Ronda: <strong id="topRound">1 / 10</strong></span>
+        <span class="pill" id="topSyncPill">Sincronizado</span>
       </div>
+      <div class="top-bar-group">
+        <button type="button" class="btn-ghost" id="btnAudioToggle">Audio activo</button>
+        <button type="button" class="btn-ghost" id="btnLeave">Salir</button>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="notice notice-err hidden" style="margin-bottom: 14px;"></div>
+
+    <section class="card" id="viewStart">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabCreate">Crear sala (Anfitrión)</button>
+        <button type="button" class="tab-btn" id="tabJoin">Unirse a una sala</button>
+      </div>
+
+      <form id="startForm" class="field" style="gap: 14px;">
+        <div class="field">
+          <label for="inputPlayerName">Tu nombre</label>
+          <input
+            id="inputPlayerName"
+            class="input"
+            type="text"
+            maxlength="20"
+            required
+            placeholder="Ej. Sofía"
+          />
+        </div>
+
+        <div class="field">
+          <label for="inputRoomCode">Código de sala</label>
+          <input
+            id="inputRoomCode"
+            class="input"
+            type="text"
+            maxlength="10"
+            required
+            placeholder="POSADA"
+          />
+        </div>
+
+        <div id="hostSetupOptions" class="field" style="gap: 12px;">
+          <div class="field">
+            <label for="selectStartMode">Modo de respuesta</label>
+            <select id="selectStartMode" class="select">
+              <option value="multiple_choice">Opción múltiple (4 opciones)</option>
+              <option value="text">Texto libre (tolerante a acentos y errores)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="selectAudioSource">Fuente de audio</label>
+            <select id="selectAudioSource" class="select">
+              <option value="itunes">Previews reales (iTunes) + respaldo melódico</option>
+              <option value="synth">Solo melodías sintetizadas (100% offline)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btnStartSubmit">
+          Crear sala y activar audio
+        </button>
+      </form>
     </section>
 
-    <!-- =================================================== -->
-    <!-- 2. VISTA MODERADOR (HOST)                           -->
-    <!-- =================================================== -->
-    <section id="host-screen" class="screen flex-col w-full gap-4">
-      <!-- Barra superior de la sala -->
-      <div class="glass-card rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div class="text-center md:text-left">
-          <div class="text-xs uppercase tracking-widest text-amber-300 font-bold">Código para unirse</div>
-          <div class="flex items-center justify-center md:justify-start gap-3 mt-1">
-            <span id="host-room-code" class="font-display font-bold text-4xl sm:text-5xl tracking-widest text-white">----</span>
-            <button id="copy-code-btn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">
-              📋 Copiar
-            </button>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-center gap-2.5">
-          <div class="px-4 py-2 rounded-2xl bg-black/30 border border-white/15 text-center">
-            <div class="text-[10px] uppercase text-white/60 font-bold">Estado</div>
-            <div id="host-status-label" class="text-sm font-extrabold text-emerald-300">Sala de espera</div>
-          </div>
-          <div class="px-4 py-2 rounded-2xl bg-black/30 border border-white/15 text-center">
-            <div class="text-[10px] uppercase text-white/60 font-bold">Canción</div>
-            <div id="host-song-counter" class="text-sm font-extrabold text-amber-300">0 / 10</div>
-          </div>
-          <div class="px-4 py-2 rounded-2xl bg-black/30 border border-white/15 text-center">
-            <div class="text-[10px] uppercase text-white/60 font-bold">Jugadores</div>
-            <div id="host-players-count" class="text-sm font-extrabold text-white">0</div>
-          </div>
-        </div>
+    <section class="card hidden" id="viewLobby">
+      <div class="row">
+        <h2>Sala de espera</h2>
+        <span class="badge badge-gold" id="lobbyPlayerCount">1 jugador</span>
       </div>
 
-      <!-- Panel Central del Moderador -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- Columna izquierda: Lobby / Reproductor de Audio / Respuesta -->
-        <div class="lg:col-span-2 glass-card rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-5">
-
-          <!-- Estado: LOBBY -->
-          <div id="host-lobby-panel" class="text-center py-6">
-            <div class="text-5xl mb-3">🎅</div>
-            <h2 class="text-2xl sm:text-3xl font-display font-bold text-amber-300 mb-2">
-              Esperando a los jugadores...
-            </h2>
-            <p class="text-sm sm:text-base text-white/80 mb-6">
-              Pide a todos que entren, elijan <strong>"Unirme como Jugador"</strong> y escriban el código <strong id="host-code-inline" class="text-amber-300">----</strong>.
-            </p>
-            <div id="host-lobby-players" class="flex flex-wrap justify-center gap-2 mb-7 min-h-[44px]">
-              <span class="text-sm text-white/50">Aún no hay jugadores conectados...</span>
-            </div>
-            <button id="host-start-btn" class="cta-btn px-10 py-4 rounded-2xl font-display font-bold text-xl text-white">
-              ▶️ Iniciar Juego
-            </button>
-          </div>
-
-          <!-- Estado: PLAYING / REVEALED (Reproductor Auditivo) -->
-          <div id="host-game-panel" class="hidden flex-col gap-5">
-            <div class="text-center">
-              <div id="host-category-pill" class="inline-block px-4 py-1 rounded-full bg-amber-500/25 border border-amber-300/40 text-amber-200 text-xs font-extrabold uppercase tracking-wider mb-3">
-                ¡Escucha con atención!
-              </div>
-
-              <!-- Ecualizador Animado -->
-              <div id="host-equalizer" class="flex items-end justify-center gap-2 h-16 my-3">
-                <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
-                <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
-                <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
-              </div>
-
-              <div id="audio-status-text" class="text-sm font-bold text-white/80">
-                Preparando canción oficial...
-              </div>
-              <div id="host-answer-reveal" class="hidden mt-4 p-4 rounded-2xl bg-emerald-950/70 border-2 border-emerald-400">
-                <div class="text-xs uppercase tracking-wider text-emerald-300 font-bold">La canción era:</div>
-                <div id="host-revealed-title" class="text-2xl sm:text-3xl font-display font-bold text-white mt-1"></div>
-              </div>
-            </div>
-
-            <!-- Controles de Audio -->
-            <div class="flex flex-wrap items-center justify-center gap-2.5">
-              <button id="audio-play-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm transition flex items-center gap-1.5">
-                ▶️ Reproducir Audio
-              </button>
-              <button id="audio-pause-btn" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 font-bold text-sm transition flex items-center gap-1.5">
-                ⏸️ Pausar
-              </button>
-              <button id="audio-restart-btn" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 font-bold text-sm transition flex items-center gap-1.5">
-                🔁 Reiniciar fragmento
-              </button>
-              <label class="px-4 py-2.5 rounded-xl bg-purple-700/80 hover:bg-purple-600 font-bold text-xs cursor-pointer transition flex items-center gap-1.5" title="Respaldo si no hay internet o iTunes no encuentra la canción">
-                📂 Cargar MP3 local
-                <input id="local-mp3-input" type="file" accept="audio/*" class="hidden" />
-              </label>
-            </div>
-
-            <!-- Progreso de respuestas -->
-            <div class="bg-black/30 rounded-2xl p-3 text-center text-sm font-bold">
-              Han respondido: <span id="host-answered-count" class="text-amber-300">0 / 0</span> jugadores
-            </div>
-            <div id="host-round-countdown" class="hidden rounded-2xl bg-amber-500/20 border border-amber-300/50 p-4 text-center">
-              <div class="text-sm font-bold text-amber-200">Siguiente canción en</div>
-              <div id="host-countdown-number" class="text-5xl font-display font-bold text-white">3</div>
-            </div>
-
-            <!-- Botones de control de partida -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-white/10">
-              <button id="host-reveal-btn" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-extrabold text-sm transition">
-                👁️ Mostrar Respuesta / Resultados
-              </button>
-              <button id="host-next-btn" class="py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-purple-950 font-extrabold text-sm transition">
-                ⏭️ Siguiente Canción
-              </button>
-              <button id="host-podium-btn" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-extrabold text-sm transition">
-                🏆 Ver Podio Final
-              </button>
-            </div>
-          </div>
-
-          <!-- Estado: FINISHED (Podio en Host) -->
-          <div id="host-finished-panel" class="hidden text-center py-4">
-            <div class="text-5xl mb-2">🏆</div>
-            <h2 class="text-3xl font-display font-bold text-amber-300 mb-2">¡Podio Final Navideño!</h2>
-            <p class="text-sm text-white/75 mb-5">¡Felicidades a todos los participantes!</p>
-            <div id="host-podium-list" class="space-y-2 max-w-md mx-auto mb-6"></div>
-            <button id="host-new-room-btn" class="cta-btn px-8 py-3.5 rounded-2xl font-display font-bold text-lg text-white">
-              🔄 Crear Nueva Sala
-            </button>
-          </div>
+      <div class="invite-box">
+        <div>
+          <div class="muted" style="font-size: 0.85rem;">Código para compartir:</div>
+          <div class="room-code-big" id="lobbyRoomCode">POSADA</div>
         </div>
-
-        <!-- Columna derecha: Tabla de Posiciones en Vivo -->
-        <div class="glass-card rounded-3xl p-5 flex flex-col">
-          <h3 class="text-lg font-display font-bold text-amber-300 mb-3 flex items-center gap-2">
-            <span>📊</span> Jugadores y Puntajes
-          </h3>
-          <div id="host-leaderboard" class="space-y-2 flex-1 overflow-y-auto max-h-[420px]">
-            <p class="text-sm text-white/50 text-center py-8">Sin jugadores aún</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================== -->
-    <!-- 3. VISTA JUGADOR (CELULAR / RESPONSIVE)             -->
-    <!-- =================================================== -->
-    <section id="player-screen" class="screen flex-col items-center w-full gap-4">
-      <!-- Encabezado del jugador -->
-      <div class="glass-card w-full max-w-2xl rounded-2xl p-3.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-xl">🎧</span>
-          <span id="player-display-name" class="font-extrabold text-sm sm:text-base truncate">Jugador</span>
-        </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <span id="player-streak-badge" class="text-xs sm:text-sm font-bold text-amber-300">🔥 0</span>
-          <span id="player-score-badge" class="px-3 py-1 rounded-xl bg-emerald-500/25 border border-emerald-300/40 font-display font-bold text-emerald-300 text-sm sm:text-base">
-            0 pts
-          </span>
-        </div>
+        <button type="button" class="btn btn-outline" id="btnCopyInvite">Copiar enlace de invitación</button>
       </div>
 
-      <!-- Lobby de espera del jugador -->
-      <div id="player-lobby-panel" class="glass-card w-full max-w-2xl rounded-3xl p-8 text-center">
-        <div class="text-5xl mb-3">⏳</div>
-        <h2 class="text-2xl sm:text-3xl font-display font-bold text-amber-300 mb-2">
-          ¡Ya estás dentro!
-        </h2>
-        <p class="text-white/80 text-sm sm:text-base">
-          Espera a que el moderador pulse <strong>"Iniciar Juego"</strong>. ¡Prepara tus oídos!
-        </p>
-      </div>
+      <ul class="list" id="lobbyPlayersList"></ul>
 
-      <!-- Panel de juego (solo 4 botones estilo Kahoot sin spoilers) -->
-      <div id="player-game-panel" class="hidden w-full max-w-2xl flex-col gap-4">
-        <div class="glass-card rounded-2xl p-4 text-center">
-          <div id="player-round-status" class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-1">
-            Canción 1 de 10
-          </div>
-          <div id="player-prompt" class="text-lg sm:text-xl font-display font-bold text-white">
-            🎵 ¡Escucha la canción del moderador y elige!
-          </div>
+      <div id="lobbyHostControls" class="field hidden" style="gap: 12px;">
+        <div class="field">
+          <label for="lobbyModeSelect">Modo de respuesta</label>
+          <select id="lobbyModeSelect" class="select">
+            <option value="multiple_choice">Opción múltiple (4 opciones)</option>
+            <option value="text">Texto libre (tolerante a acentos y errores)</option>
+          </select>
         </div>
 
-        <div id="player-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- 4 botones dinámicos -->
+        <div class="field">
+          <label for="lobbyAudioSelect">Fuente de audio</label>
+          <select id="lobbyAudioSelect" class="select">
+            <option value="itunes">Previews reales (iTunes) + respaldo melódico</option>
+            <option value="synth">Solo melodías sintetizadas (100% offline)</option>
+          </select>
         </div>
 
-        <div id="player-feedback-card" class="hidden glass-card rounded-2xl p-4 text-center border-2">
-          <div id="player-feedback-title" class="text-xl font-display font-bold"></div>
-          <div id="player-feedback-detail" class="text-sm text-white/90 mt-1"></div>
-          <div id="player-round-podium" class="hidden mt-4 space-y-2 text-left"></div>
-        </div>
-        <div id="player-round-countdown" class="hidden glass-card rounded-2xl p-4 text-center border border-amber-300/50 bg-amber-500/20">
-          <div class="text-sm font-bold text-amber-200">Siguiente canción en</div>
-          <div id="player-countdown-number" class="text-5xl font-display font-bold text-white">3</div>
-        </div>
-      </div>
-
-      <!-- Panel final del jugador -->
-      <div id="player-finished-panel" class="hidden glass-card w-full max-w-2xl rounded-3xl p-6 sm:p-8 text-center">
-        <div class="text-5xl mb-2">🎉</div>
-        <h2 class="text-3xl font-display font-bold text-amber-300 mb-1">¡Juego Terminado!</h2>
-        <p class="text-white/80 text-sm mb-4">Tu puntaje final: <strong id="player-final-score" class="text-emerald-300 text-lg">0 pts</strong></p>
-        <div id="player-podium-list" class="space-y-2 text-left mb-6"></div>
-        <button id="player-exit-btn" class="px-6 py-3 rounded-2xl bg-white/15 hover:bg-white/25 font-bold transition">
-          Volver al inicio
+        <button type="button" class="btn btn-primary" id="btnStartGame">
+          Iniciar partida (10 rondas)
         </button>
       </div>
+
+      <p class="muted hidden" id="lobbyGuestWaiting">
+        Esperando a que el anfitrión inicie la partida...
+      </p>
     </section>
 
+    <section class="card countdown-box hidden" id="viewCountdown">
+      <p class="muted" id="countdownSubtitle">Precargando pista 1 de 10...</p>
+      <div class="countdown-num" id="countdownNumber">3</div>
+      <p class="muted">Escucha los primeros 10 segundos y responde lo más rápido posible</p>
+    </section>
+
+    <section class="card hidden" id="viewPlaying">
+      <div class="row">
+        <div class="row" style="gap: 8px;">
+          <div class="audio-wave" id="audioWave">
+            <span></span><span></span><span></span>
+          </div>
+          <strong id="playingAudioLabel">Escuchando fragmento (10.0s)</strong>
+        </div>
+        <span class="badge badge-red" id="playingTimeBadge">15.0s</span>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="playingProgressFill"></div>
+      </div>
+
+      <div class="row">
+        <span class="muted" id="playingProgressText">Respondieron: 0 / 1</span>
+        <span class="badge" id="playingSourceBadge">Audio sincronizado</span>
+      </div>
+
+      <div id="playingAnsweredNotice" class="notice notice-ok hidden">
+        Respuesta registrada. Esperando a que respondan los demás jugadores...
+      </div>
+
+      <div id="playingOptionsContainer" class="options-grid hidden"></div>
+
+      <form id="playingTextForm" class="text-form hidden">
+        <input
+          id="playingTextInput"
+          class="input"
+          type="text"
+          autocomplete="off"
+          placeholder="Escribe el nombre de la canción o villancico..."
+        />
+        <button type="submit" class="btn btn-primary">Enviar</button>
+      </form>
+    </section>
+
+    <section class="card hidden" id="viewResults">
+      <div class="song-reveal">
+        <p class="muted" id="resSongCategory">Clásicos en español</p>
+        <h2 id="resSongTitle">Título</h2>
+        <p class="muted" id="resSongArtist">Artista</p>
+      </div>
+
+      <h3>Podio actualizado (Top 3)</h3>
+      <div class="podium-grid" id="resPodium"></div>
+
+      <h3>Puntajes de esta ronda</h3>
+      <ul class="list" id="resLeaderboard"></ul>
+
+      <p class="muted" id="resNextTimer">Siguiente canción en 6s...</p>
+    </section>
+
+    <section class="card hidden" id="viewGameOver">
+      <h2>Podio definitivo</h2>
+      <div class="podium-grid" id="finalPodium"></div>
+
+      <h3>Clasificación final (10 rondas)</h3>
+      <ul class="list" id="finalLeaderboard"></ul>
+
+      <button type="button" class="btn btn-primary hidden" id="btnRematch">
+        Jugar revancha (orden aleatorio)
+      </button>
+      <p class="muted hidden" id="finalGuestWaiting">
+        Esperando a que el anfitrión inicie una revancha...
+      </p>
+    </section>
   </main>
 
-  <footer class="relative z-10 mt-5 text-center text-[11px] text-white/45">
-    Lotería Musical Navideña • Audio vía iTunes Search API & sincronización en tiempo real
-  </footer>
-
-  <!-- LÓGICA + FIREBASE FIRESTORE -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // =========================================================
-    // 1. LISTA EXACTA DE LAS 10 CANCIONES
-    // =========================================================
-    const SONGS = [
-      { id: 0, title: "Los peces en el río", query: "Los peces en el rio villancico", category: "Clásico en Español" },
-      { id: 1, title: "Noche de paz", query: "Noche de paz villancico", category: "Clásico en Español" },
-      { id: 2, title: "Campana sobre campana", query: "Campana sobre campana villancico", category: "Clásico en Español" },
-      { id: 3, title: "Mi burrito sabanero", query: "Mi burrito sabanero", category: "Clásico en Español" },
-      { id: 4, title: "Ven a cantar", query: "Ven a cantar navidad", category: "Clásico en Español" },
-      { id: 5, title: "All I Want for Christmas Is You - Mariah Carey", query: "All I Want for Christmas Is You Mariah Carey", category: "Pop / Inglés Navideño" },
-      { id: 6, title: "Last Christmas - Wham!", query: "Last Christmas Wham", category: "Pop / Inglés Navideño" },
-      { id: 7, title: "Jingle Bell Rock - Bobby Helms", query: "Jingle Bell Rock Bobby Helms", category: "Pop / Inglés Navideño" },
-      { id: 8, title: "Santa Tell Me - Ariana Grande", query: "Santa Tell Me Ariana Grande", category: "Pop / Inglés Navideño" },
-      { id: 9, title: "Rockin' Around the Christmas Tree - Brenda Lee", query: "Rockin Around the Christmas Tree Brenda Lee", category: "Pop / Inglés Navideño" }
-    ];
-
-    const KAHOOT_STYLES = [
-      { cls: 'btn-red', svg: `<svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" fill="currentColor"><polygon points="16,4 30,28 2,28"/></svg>` },
-      { cls: 'btn-blue', svg: `<svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" fill="currentColor"><polygon points="16,2 30,16 16,30 2,16"/></svg>` },
-      { cls: 'btn-yellow', svg: `<svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" fill="currentColor"><circle cx="16" cy="16" r="13"/></svg>` },
-      { cls: 'btn-green', svg: `<svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" fill="currentColor"><rect x="4" y="4" width="24" height="24" rx="3"/></svg>` }
-    ];
-
-    // =========================================================
-    // 2. CONFIGURACIÓN DE FIREBASE
-    // (Si despliegas aparte, pega aquí tu propio firebaseConfig)
-    // =========================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'navidad-loteria-app';
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-
-    let role = null; // 'host' | 'player'
-    let currentRoomCode = '';
-    let playerName = '';
-    let roomUnsub = null;
-    let playersUnsub = null;
-    let localPlayersList = [];
-    let currentRoomData = null;
-    let hostRenderedSongIndex = -1;
-    let playerRenderedSongIndex = -1;
-    let playerAnsweredSongIndex = -1;
-    let playerStreak = 0;
-    let revealInProgress = false;
-    let countdownScheduledForIndex = -1;
-    let countdownAdvanceInProgress = false;
-    let countdownTimer = null;
-    let clipStopTimer = null;
-    let preparedAudioSongIndex = -1;
-    let playerTransitionScheduledForIndex = -1;
-    let audioLoadToken = 0;
-
-    const fbStatus = document.getElementById('fb-status');
-    const audioEl = document.getElementById('song-audio');
-    const eqEl = document.getElementById('host-equalizer');
-    const audioStatusText = document.getElementById('audio-status-text');
-    const AUDIO_CLIP_SECONDS = 10;
-
-    async function initFirebase() {
-      try {
-        const config = typeof __firebase_config !== 'undefined'
-          ? JSON.parse(__firebase_config)
-          : {
-              apiKey: "AIzaSyA8sHeHBcUQj_jUOu1hI612z2IJN4SAZY4",
-              authDomain: "adivina-villancico.firebaseapp.com",
-              projectId: "adivina-villancico",
-              storageBucket: "adivina-villancico.firebasestorage.app",
-              messagingSenderId: "632864095018",
-              appId: "1:632864095018:web:3c5ba110eb76c830987c53",
-              measurementId: "G-Y91592JGF3"
-            };
-        const app = initializeApp(config);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        currentUser = auth.currentUser;
-        fbStatus.textContent = '🟢 En vivo';
-        fbStatus.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-[11px] sm:text-xs font-bold text-emerald-200';
-      } catch (err) {
-        console.warn('Error inicializando Firebase:', err);
-        fbStatus.textContent = '🔴 Sin Firebase';
-        fbStatus.className = 'px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-300/40 text-[11px] sm:text-xs font-bold text-rose-200';
-      }
-    }
-
-    function roomDocRef(code) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
-    }
-
-    function playersColRef(code) {
-      return collection(db, 'artifacts', appId, 'public', 'data', 'rooms', code, 'players');
-    }
-
-    function playerDocRef(code, uid) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code, 'players', uid);
-    }
-
-    // =========================================================
-    // 3. UTILIDADES (Sonido, Confeti, Toast, Shuffle)
-    // =========================================================
-    let synth = null;
-    function playSfx(type) {
-      try {
-        if (Tone.context.state !== 'running') Tone.start();
-        if (!synth) synth = new Tone.PolySynth(Tone.Synth).toDestination();
-        const now = Tone.now();
-        if (type === 'correct') {
-          synth.triggerAttackRelease(['C5', 'E5', 'G5'], '0.16', now);
-          synth.triggerAttackRelease(['C6'], '0.24', now + 0.12);
-        } else if (type === 'wrong') {
-          synth.triggerAttackRelease(['D3', 'C#3'], '0.28', now);
-        } else if (type === 'win') {
-          synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '0.45', now);
-        }
-      } catch (e) {}
-    }
-
-    function fireConfetti(big = false) {
-      if (typeof confetti !== 'function') return;
-      confetti({
-        particleCount: big ? 150 : 60,
-        spread: big ? 85 : 55,
-        origin: { y: 0.65 },
-        colors: ['#ef4444', '#22c55e', '#f59e0b', '#ffffff']
-      });
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2800);
-    }
-
-    function showScreen(id) {
-      document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-    }
-
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 4; i++) {
-        code += chars[Math.floor(Math.random() * chars.length)];
-      }
-      return code;
-    }
-
-    // Genera 4 opciones determinísticas (por sala + canción) para que todos vean las mismas
-    function getOptionsForSong(songIndex) {
-      const correct = SONGS[songIndex];
-      const others = SONGS.filter((s) => s.id !== correct.id);
-      const seed = (songIndex + 1) * 7 + (currentRoomCode.charCodeAt(0) || 1);
-      const picked = [];
-      for (let i = 0; i < others.length && picked.length < 3; i++) {
-        const idx = (seed + i * 3) % others.length;
-        if (!picked.includes(others[idx])) picked.push(others[idx]);
-      }
-      const combined = [correct, ...picked];
-      // Rotación determinística
-      const rot = (seed + songIndex) % 4;
-      return combined.slice(rot).concat(combined.slice(0, rot));
-    }
-
-    // =========================================================
-    // 4. REPRODUCTOR DE AUDIO (iTunes Search API + Respaldo MP3)
-    // =========================================================
-    function clearClipStopTimer() {
-      if (clipStopTimer) {
-        clearTimeout(clipStopTimer);
-        clipStopTimer = null;
-      }
-    }
-
-    function armClipStopTimer() {
-      clearClipStopTimer();
-      const remainingMs = Math.max(0, (AUDIO_CLIP_SECONDS - audioEl.currentTime) * 1000);
-      clipStopTimer = setTimeout(() => {
-        audioEl.pause();
-        audioEl.currentTime = AUDIO_CLIP_SECONDS;
-        audioStatusText.textContent = '⏹️ Fragmento terminado (10s desde el inicio).';
-      }, remainingMs);
-    }
-
-    function waitForAudioMetadata() {
-      if (audioEl.readyState >= 1) return Promise.resolve();
-      return new Promise((resolve) => audioEl.addEventListener('loadedmetadata', resolve, { once: true }));
-    }
-
-    async function playAudioFromBeginning() {
-      await waitForAudioMetadata();
-      audioEl.currentTime = 0;
-      await audioEl.play();
-    }
-
-    audioEl.addEventListener('play', () => {
-      if (audioEl.currentTime >= AUDIO_CLIP_SECONDS) audioEl.currentTime = 0;
-      armClipStopTimer();
-      eqEl.classList.add('eq-playing');
-    });
-    audioEl.addEventListener('pause', () => {
-      clearClipStopTimer();
-      eqEl.classList.remove('eq-playing');
-    });
-    audioEl.addEventListener('ended', () => eqEl.classList.remove('eq-playing'));
-    audioEl.addEventListener('loadedmetadata', () => {
-      audioEl.currentTime = 0;
-    });
-    audioEl.addEventListener('timeupdate', () => {
-      if (audioEl.currentTime >= AUDIO_CLIP_SECONDS) {
-        audioEl.pause();
-        audioEl.currentTime = AUDIO_CLIP_SECONDS;
-        audioStatusText.textContent = '⏹️ Fragmento terminado (10s desde el inicio).';
-      }
-    });
-
-    function clearCountdownTimer() {
-      if (countdownTimer) {
-        clearInterval(countdownTimer);
-        countdownTimer = null;
-      }
-    }
-
-    function renderCountdown(data) {
-      const hostBox = document.getElementById('host-round-countdown');
-      const playerBox = document.getElementById('player-round-countdown');
-      const hostNumber = document.getElementById('host-countdown-number');
-      const playerNumber = document.getElementById('player-countdown-number');
-
-      if (data.status !== 'countdown' || !data.countdownEndsAt) {
-        clearCountdownTimer();
-        hostBox?.classList.add('hidden');
-        playerBox?.classList.add('hidden');
-        return;
-      }
-
-      hostBox?.classList.remove('hidden');
-      playerBox?.classList.remove('hidden');
-
-      const update = async () => {
-        const secondsLeft = Math.max(0, Math.ceil((data.countdownEndsAt - Date.now()) / 1000));
-        if (hostNumber) hostNumber.textContent = secondsLeft || '1';
-        if (playerNumber) playerNumber.textContent = secondsLeft || '1';
-
-        if (Date.now() >= data.countdownEndsAt) {
-          clearCountdownTimer();
-          if (role === 'host' && !countdownAdvanceInProgress && currentRoomData?.status === 'countdown') {
-            countdownAdvanceInProgress = true;
-            const nextIdx = (currentRoomData.currentSongIndex || 0) + 1;
-            await updateDoc(roomDocRef(currentRoomCode), nextIdx >= SONGS.length
-              ? { status: 'finished' }
-              : { status: 'playing', currentSongIndex: nextIdx, songStartedAt: Date.now() });
-          } else if (role === 'player') {
-            refreshPlayerAfterCountdown();
-          }
-        }
-      };
-
-      clearCountdownTimer();
-      update();
-      countdownTimer = setInterval(update, 250);
-    }
-
-    async function maybeRevealWhenAllAnswered() {
-      if (role !== 'host' || !currentRoomData || currentRoomData.status !== 'playing' || revealInProgress) return;
-      if (localPlayersList.length === 0) return;
-      const idx = currentRoomData.currentSongIndex || 0;
-      const everyoneAnswered = localPlayersList.every((p) => p.answeredSongIndex === idx);
-      if (!everyoneAnswered) return;
-
-      revealInProgress = true;
-      try {
-        await updateDoc(roomDocRef(currentRoomCode), { status: 'revealed', revealedAt: Date.now() });
-      } finally {
-        revealInProgress = false;
-      }
-    }
-
-    async function scheduleNextRound(data) {
-      const idx = data.currentSongIndex || 0;
-      if (data.status !== 'revealed' || countdownScheduledForIndex === idx) return;
-      countdownScheduledForIndex = idx;
-      setTimeout(async () => {
-        if (currentRoomData?.status !== 'revealed' || (currentRoomData.currentSongIndex || 0) !== idx) return;
-        await updateDoc(roomDocRef(currentRoomCode), {
-          status: 'countdown',
-          countdownEndsAt: Date.now() + 3000,
-          nextSongIndex: idx + 1
-        });
-      }, 1500);
-    }
-
-    async function refreshPlayerAfterCountdown(attempt = 0) {
-      if (role !== 'player' || !currentRoomCode || attempt > 10) return;
-      try {
-        const snap = await getDoc(roomDocRef(currentRoomCode));
-        if (!snap.exists()) return;
-        const freshData = snap.data();
-        if (freshData.status === 'playing' || freshData.status === 'finished') {
-          currentRoomData = freshData;
-          renderPlayerView(freshData);
-        } else if (freshData.status === 'countdown') {
-          setTimeout(() => refreshPlayerAfterCountdown(attempt + 1), 250);
-        }
-      } catch (err) {
-        console.warn('No se pudo actualizar la ronda del jugador:', err);
-      }
-    }
-
-    async function loadSongAudio(song, autoplay = true) {
-      const thisLoadToken = ++audioLoadToken;
-      audioEl.pause();
-      audioEl.currentTime = 0;
-      preparedAudioSongIndex = -1;
-      audioStatusText.textContent = 'Buscando audio oficial en iTunes...';
-      try {
-        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(song.query)}&entity=song&limit=1`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data.results && data.results.length > 0 && data.results[0].previewUrl) {
-          if (thisLoadToken !== audioLoadToken) return;
-          audioEl.src = data.results[0].previewUrl;
-          audioEl.load();
-          await waitForAudioMetadata();
-          if (thisLoadToken !== audioLoadToken) return;
-          audioEl.currentTime = 0;
-          preparedAudioSongIndex = SONGS.indexOf(song);
-          if (!autoplay) {
-            audioStatusText.textContent = '🎧 Canción lista. Pulsa "Iniciar Juego".';
-            return;
-          }
-          try {
-            if (thisLoadToken !== audioLoadToken) return;
-            await playAudioFromBeginning();
-            if (thisLoadToken !== audioLoadToken) return;
-            audioStatusText.textContent = '🎶 Reproduciendo los primeros 10s...';
-          } catch (playErr) {
-            audioStatusText.textContent = '⚠️ Pulsa "Reproducir Audio" para iniciar el sonido.';
-          }
-        } else {
-          audioStatusText.textContent = '⚠️ No se encontró preview automático. Usa "Cargar MP3 local".';
-        }
-      } catch (err) {
-        audioStatusText.textContent = '⚠️ Error cargando audio. Puedes pulsar "Cargar MP3 local".';
-      }
-    }
-
-    document.getElementById('audio-play-btn').addEventListener('click', () => {
-      if (audioEl.src) {
-        if (audioEl.currentTime >= AUDIO_CLIP_SECONDS) audioEl.currentTime = 0;
-        playAudioFromBeginning().then(() => {
-          audioStatusText.textContent = '🎶 Reproduciendo los primeros 10s...';
-        }).catch(() => showToast('No se pudo reproducir el audio.'));
-      } else {
-        showToast('Primero carga o inicia una canción.');
-      }
-    });
-
-    document.getElementById('audio-pause-btn').addEventListener('click', () => {
-      audioEl.pause();
-      audioStatusText.textContent = '⏸️ Audio en pausa';
-    });
-
-    document.getElementById('audio-restart-btn').addEventListener('click', () => {
-      audioEl.currentTime = 0;
-      playAudioFromBeginning().then(() => {
-        audioStatusText.textContent = '🔁 Reiniciando los primeros 10s...';
-      }).catch(() => {});
-    });
-
-    document.getElementById('local-mp3-input').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const objUrl = URL.createObjectURL(file);
-      audioEl.src = objUrl;
-      audioEl.load();
-      playAudioFromBeginning().then(() => {
-        audioStatusText.textContent = `🎵 Reproduciendo los primeros 10s: ${file.name}`;
-      }).catch(() => {});
-    });
-
-    // =========================================================
-    // 5. FLUJO MODERADOR (HOST)
-    // =========================================================
-    document.getElementById('create-room-btn').addEventListener('click', async () => {
-      if (!db || !currentUser) {
-        showToast('Firebase aún no está conectado.');
-        return;
-      }
-      role = 'host';
-      currentRoomCode = generateRoomCode();
-      hostRenderedSongIndex = -1;
-      countdownScheduledForIndex = -1;
-      countdownAdvanceInProgress = false;
-
-      await setDoc(roomDocRef(currentRoomCode), {
-        status: 'lobby',
-        currentSongIndex: 0,
-        songStartedAt: Date.now(),
-        hostId: currentUser.uid,
-        createdAt: Date.now()
-      });
-
-      document.getElementById('room-badge').textContent = `Sala: ${currentRoomCode}`;
-      document.getElementById('room-badge').classList.remove('hidden');
-      document.getElementById('host-room-code').textContent = currentRoomCode;
-      document.getElementById('host-code-inline').textContent = currentRoomCode;
-
-      showScreen('host-screen');
-      subscribeToRoom(currentRoomCode);
-      loadSongAudio(SONGS[0], false);
-    });
-
-    document.getElementById('copy-code-btn').addEventListener('click', () => {
-      const temp = document.createElement('input');
-      temp.value = currentRoomCode;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast(`Código ${currentRoomCode} copiado al portapapeles`);
-    });
-
-    document.getElementById('host-start-btn').addEventListener('click', async () => {
-      if (!db) return;
-      if (audioEl.src && audioEl.readyState >= 1) {
-        audioEl.currentTime = 0;
-        audioEl.play().catch(() => {
-          audioStatusText.textContent = '⚠️ Pulsa "Reproducir Audio" para iniciar el sonido.';
-        });
-      }
-      await updateDoc(roomDocRef(currentRoomCode), {
-        status: 'playing',
-        currentSongIndex: 0,
-        songStartedAt: Date.now()
-      });
-    });
-
-    document.getElementById('host-reveal-btn').addEventListener('click', async () => {
-      if (!db) return;
-      await updateDoc(roomDocRef(currentRoomCode), { status: 'revealed' });
-    });
-
-    document.getElementById('host-next-btn').addEventListener('click', async () => {
-      if (!db || !currentRoomData) return;
-      const nextIdx = (currentRoomData.currentSongIndex || 0) + 1;
-      if (nextIdx >= SONGS.length) {
-        await updateDoc(roomDocRef(currentRoomCode), { status: 'finished' });
-      } else {
-        await updateDoc(roomDocRef(currentRoomCode), {
-          status: 'playing',
-          currentSongIndex: nextIdx,
-          songStartedAt: Date.now()
-        });
-      }
-    });
-
-    document.getElementById('host-podium-btn').addEventListener('click', async () => {
-      if (!db) return;
-      audioEl.pause();
-      await updateDoc(roomDocRef(currentRoomCode), { status: 'finished' });
-      fireConfetti(true);
-      playSfx('win');
-    });
-
-    document.getElementById('host-new-room-btn').addEventListener('click', () => {
-      audioEl.pause();
-      showScreen('role-screen');
-    });
-
-    // =========================================================
-    // 6. FLUJO JUGADOR
-    // =========================================================
-    document.getElementById('join-room-btn').addEventListener('click', async () => {
-      if (!db || !currentUser) {
-        showToast('Firebase aún no está conectado.');
-        return;
-      }
-      const nameVal = document.getElementById('join-name').value.trim();
-      const codeVal = document.getElementById('join-code').value.trim().toUpperCase();
-      if (!nameVal) { showToast('Escribe tu nombre o apodo.'); return; }
-      if (codeVal.length !== 4) { showToast('Ingresa un código válido de 4 caracteres.'); return; }
-
-      const snap = await getDoc(roomDocRef(codeVal));
-      if (!snap.exists()) {
-        showToast(`La sala "${codeVal}" no existe. Verifica el código.`);
-        return;
-      }
-
-      role = 'player';
-      playerName = nameVal;
-      currentRoomCode = codeVal;
-      playerRenderedSongIndex = -1;
-      playerTransitionScheduledForIndex = -1;
-      countdownScheduledForIndex = -1;
-      countdownAdvanceInProgress = false;
-      playerStreak = 0;
-      playerAnsweredSongIndex = -1;
-
-      await setDoc(playerDocRef(currentRoomCode, currentUser.uid), {
-        name: playerName,
-        score: 0,
-        lastAnswer: null,
-        answeredAt: null,
-        answeredSongIndex: -1,
-        isCorrect: false
-      });
-
-      document.getElementById('room-badge').textContent = `Sala: ${currentRoomCode}`;
-      document.getElementById('room-badge').classList.remove('hidden');
-      document.getElementById('player-display-name').textContent = playerName;
-
-      showScreen('player-screen');
-      subscribeToRoom(currentRoomCode);
-    });
-
-    document.getElementById('player-exit-btn').addEventListener('click', () => {
-      showScreen('role-screen');
-    });
-
-    async function submitPlayerAnswer(chosenSongId, btnEl) {
-      if (!currentRoomData || currentRoomData.status !== 'playing') return;
-      const songIdx = currentRoomData.currentSongIndex || 0;
-      if (playerAnsweredSongIndex === songIdx) return;
-
-      playerAnsweredSongIndex = songIdx;
-      const isCorrect = Number(chosenSongId) === songIdx;
-      const elapsedSec = Math.max(0, (Date.now() - (currentRoomData.songStartedAt || Date.now())) / 1000);
-      let gained = 0;
-
-      if (isCorrect) {
-        const speedScore = Math.round(Math.max(250, 1000 - elapsedSec * 25));
-        playerStreak += 1;
-        const streakBonus = playerStreak >= 2 ? (playerStreak - 1) * 100 : 0;
-        gained = speedScore + streakBonus;
-        playSfx('correct');
-        fireConfetti(false);
-      } else {
-        playerStreak = 0;
-        playSfx('wrong');
-      }
-
-      // Deshabilitar botones
-      document.querySelectorAll('#player-options-grid .kahoot-btn').forEach((b) => {
-        b.disabled = true;
-        if (b !== btnEl) b.style.opacity = '0.45';
-      });
-
-      const myData = localPlayersList.find((p) => p.id === currentUser.uid);
-      const newScore = (myData?.score || 0) + gained;
-
-      document.getElementById('player-score-badge').textContent = `${newScore} pts`;
-      document.getElementById('player-streak-badge').textContent = `🔥 ${playerStreak}`;
-
-      const fb = document.getElementById('player-feedback-card');
-      fb.classList.remove('hidden', 'border-emerald-400', 'border-rose-400', 'bg-emerald-950/60', 'bg-rose-950/60');
-      fb.classList.add('border-amber-300', 'bg-black/40');
-      document.getElementById('player-feedback-title').textContent = '✅ ¡Respuesta enviada!';
-      document.getElementById('player-feedback-detail').textContent = 'Espera a que el moderador muestre el resultado...';
-
-      await updateDoc(playerDocRef(currentRoomCode, currentUser.uid), {
-        score: newScore,
-        lastAnswer: chosenSongId,
-        answeredAt: Date.now(),
-        answeredSongIndex: songIdx,
-        isCorrect: isCorrect
-      });
-    }
-
-    // =========================================================
-    // 7. SINCRONIZACIÓN EN TIEMPO REAL (ONSNAPSHOT)
-    // =========================================================
-    function subscribeToRoom(code) {
-      if (roomUnsub) roomUnsub();
-      if (playersUnsub) playersUnsub();
-
-      roomUnsub = onSnapshot(roomDocRef(code), (snap) => {
-        if (!snap.exists()) return;
-        currentRoomData = snap.data();
-        if (role === 'host') renderHostView(currentRoomData);
-        if (role === 'player') renderPlayerView(currentRoomData);
-      }, (err) => console.error('Room snapshot error:', err));
-
-      playersUnsub = onSnapshot(playersColRef(code), (snap) => {
-        const list = [];
-        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (b.score || 0) - (a.score || 0));
-        localPlayersList = list;
-        renderPlayersLists();
-        if (role === 'player' && currentRoomData) renderPlayerView(currentRoomData);
-        maybeRevealWhenAllAnswered();
-      }, (err) => console.error('Players snapshot error:', err));
-    }
-
-    function renderHostView(data) {
-      const lobbyPanel = document.getElementById('host-lobby-panel');
-      const gamePanel = document.getElementById('host-game-panel');
-      const finishedPanel = document.getElementById('host-finished-panel');
-      const revealBox = document.getElementById('host-answer-reveal');
-      const statusLabel = document.getElementById('host-status-label');
-      const counter = document.getElementById('host-song-counter');
-
-      const idx = data.currentSongIndex || 0;
-      const song = SONGS[idx];
-      counter.textContent = data.status === 'lobby' ? `0 / ${SONGS.length}` : `${idx + 1} / ${SONGS.length}`;
-
-      lobbyPanel.classList.add('hidden');
-      gamePanel.classList.add('hidden');
-      finishedPanel.classList.add('hidden');
-
-      if (data.status === 'lobby') {
-        statusLabel.textContent = 'Sala de espera';
-        lobbyPanel.classList.remove('hidden');
-      } else if (data.status === 'playing' || data.status === 'revealed' || data.status === 'countdown') {
-        gamePanel.classList.remove('hidden');
-        gamePanel.classList.add('flex');
-        document.getElementById('host-category-pill').textContent = `${song.category} • ¡Escucha con atención!`;
-
-        if (data.status === 'playing') {
-          countdownAdvanceInProgress = false;
-          statusLabel.textContent = 'Reproduciendo';
-          revealBox.classList.add('hidden');
-          if (hostRenderedSongIndex !== idx) {
-            hostRenderedSongIndex = idx;
-            if (preparedAudioSongIndex === idx && audioEl.src) {
-              playAudioFromBeginning().then(() => {
-                audioStatusText.textContent = '🎶 Reproduciendo los primeros 10s...';
-              }).catch(() => {
-                audioStatusText.textContent = '⚠️ Pulsa "Reproducir Audio" para iniciar el sonido.';
-              });
-            } else {
-              loadSongAudio(song);
-            }
-          }
-        } else if (data.status === 'revealed') {
-          statusLabel.textContent = 'Respuesta revelada';
-          document.getElementById('host-revealed-title').textContent = song.title;
-          revealBox.classList.remove('hidden');
-          scheduleNextRound(data);
-        } else {
-          statusLabel.textContent = 'Preparando siguiente canción';
-        }
-        renderCountdown(data);
-      } else if (data.status === 'finished') {
-        statusLabel.textContent = 'Finalizado';
-        finishedPanel.classList.remove('hidden');
-        renderPodium('host-podium-list');
-      }
-      renderPlayersLists();
-    }
-
-    function renderPlayerView(data) {
-      const lobbyPanel = document.getElementById('player-lobby-panel');
-      const gamePanel = document.getElementById('player-game-panel');
-      const finishedPanel = document.getElementById('player-finished-panel');
-      const fb = document.getElementById('player-feedback-card');
-
-      lobbyPanel.classList.add('hidden');
-      gamePanel.classList.add('hidden');
-      finishedPanel.classList.add('hidden');
-
-      const idx = data.currentSongIndex || 0;
-      const song = SONGS[idx];
-
-      if (data.status === 'lobby') {
-        lobbyPanel.classList.remove('hidden');
-      } else if (data.status === 'playing' || data.status === 'revealed' || data.status === 'countdown') {
-        gamePanel.classList.remove('hidden');
-        gamePanel.classList.add('flex');
-        document.getElementById('player-round-status').textContent = `Canción ${idx + 1} de ${SONGS.length}`;
-
-        const grid = document.getElementById('player-options-grid');
-        if (playerRenderedSongIndex !== idx || grid.children.length !== 4) {
-          playerRenderedSongIndex = idx;
-          fb.classList.add('hidden');
-          const options = getOptionsForSong(idx);
-          grid.innerHTML = '';
-          options.forEach((opt, i) => {
-            const st = KAHOOT_STYLES[i];
-            const btn = document.createElement('button');
-            btn.className = `kahoot-btn ${st.cls}`;
-            btn.innerHTML = `${st.svg}<span class="text-base sm:text-lg leading-tight">${escapeHtml(opt.title)}</span>`;
-            btn.addEventListener('click', () => submitPlayerAnswer(opt.id, btn));
-            grid.appendChild(btn);
-          });
-        }
-
-        if (data.status === 'revealed' || data.status === 'countdown') {
-          document.querySelectorAll('#player-options-grid .kahoot-btn').forEach((b) => (b.disabled = true));
-          const myData = localPlayersList.find((p) => p.id === currentUser.uid);
-          const won = myData && myData.answeredSongIndex === idx && myData.isCorrect;
-          fb.classList.remove('hidden', 'border-amber-300', 'bg-black/40', 'border-emerald-400', 'border-rose-400', 'bg-emerald-950/60', 'bg-rose-950/60');
-          if (won) {
-            fb.classList.add('border-emerald-400', 'bg-emerald-950/60');
-            document.getElementById('player-feedback-title').textContent = '🎉 ¡Acertaste!';
-          } else {
-            fb.classList.add('border-rose-400', 'bg-rose-950/60');
-            document.getElementById('player-feedback-title').textContent = '😅 No era esa';
-          }
-          document.getElementById('player-score-badge').textContent = `${(myData?.score || 0).toLocaleString('es-MX')} pts`;
-          document.getElementById('player-feedback-detail').textContent = `Era: "${song.title}" • Puntuación: ${(myData?.score || 0).toLocaleString('es-MX')} pts`;
-          const roundPodium = document.getElementById('player-round-podium');
-          roundPodium.classList.remove('hidden');
-          renderPodium('player-round-podium');
-          if (data.status === 'revealed' && playerTransitionScheduledForIndex !== idx) {
-            playerTransitionScheduledForIndex = idx;
-            setTimeout(() => refreshPlayerAfterCountdown(), 4500);
-          }
-        }
-        renderCountdown(data);
-      } else if (data.status === 'finished') {
-        finishedPanel.classList.remove('hidden');
-        const myData = localPlayersList.find((p) => p.id === currentUser.uid);
-        document.getElementById('player-final-score').textContent = `${(myData?.score || 0).toLocaleString('es-MX')} pts`;
-        renderPodium('player-podium-list');
-        fireConfetti(true);
-      }
-    }
-
-    function renderPlayersLists() {
-      const countEl = document.getElementById('host-players-count');
-      if (countEl) countEl.textContent = localPlayersList.length;
-
-      const lobbyChips = document.getElementById('host-lobby-players');
-      if (lobbyChips) {
-        if (localPlayersList.length === 0) {
-          lobbyChips.innerHTML = `<span class="text-sm text-white/50">Aún no hay jugadores conectados...</span>`;
-        } else {
-          lobbyChips.innerHTML = localPlayersList.map((p) =>
-            `<span class="px-4 py-2 rounded-full bg-white/15 border border-white/20 font-bold text-sm">🎄 ${escapeHtml(p.name)}</span>`
-          ).join('');
-        }
-      }
-
-      const answeredCountEl = document.getElementById('host-answered-count');
-      if (answeredCountEl && currentRoomData) {
-        const idx = currentRoomData.currentSongIndex || 0;
-        const ans = localPlayersList.filter((p) => p.answeredSongIndex === idx).length;
-        answeredCountEl.textContent = `${ans} / ${localPlayersList.length}`;
-      }
-
-      const board = document.getElementById('host-leaderboard');
-      if (board) {
-        if (localPlayersList.length === 0) {
-          board.innerHTML = `<p class="text-sm text-white/50 text-center py-8">Sin jugadores aún</p>`;
-        } else {
-          const idx = currentRoomData?.currentSongIndex ?? -1;
-          board.innerHTML = localPlayersList.map((p, i) => {
-            const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-            const badge = currentRoomData?.status === 'revealed' && p.answeredSongIndex === idx
-              ? (p.isCorrect ? '<span class="text-emerald-300 text-xs">✅</span>' : '<span class="text-rose-300 text-xs">❌</span>')
-              : (currentRoomData?.status === 'playing' && p.answeredSongIndex === idx ? '<span class="text-amber-300 text-xs">⏳</span>' : '');
-            return `
-              <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/5 border border-white/10">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="font-display font-bold w-6 text-center">${medal}</span>
-                  <span class="font-bold text-sm truncate">${escapeHtml(p.name)}</span>
-                  ${badge}
-                </div>
-                <span class="font-display font-bold text-amber-300 text-sm shrink-0">${(p.score || 0).toLocaleString('es-MX')} pts</span>
-              </div>
-            `;
-          }).join('');
-        }
-      }
-    }
-
-    function renderPodium(containerId) {
-      const el = document.getElementById(containerId);
-      if (!el) return;
-      el.innerHTML = localPlayersList.slice(0, 10).map((p, i) => {
-        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-        return `
-          <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-white/10 border border-white/15">
-            <div class="flex items-center gap-3">
-              <span class="text-xl font-bold w-8 text-center">${medal}</span>
-              <span class="font-extrabold">${escapeHtml(p.name)}</span>
-            </div>
-            <span class="font-display font-bold text-amber-300">${(p.score || 0).toLocaleString('es-MX')} pts</span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // =========================================================
-    // 8. NIEVE DECORATIVA E INICIO
-    // =========================================================
-    function createSnow() {
-      const container = document.getElementById('snow-container');
-      const flakes = ['❄', '❅', '•', '✦'];
-      for (let i = 0; i < 24; i++) {
-        const span = document.createElement('span');
-        span.className = 'snowflake';
-        span.textContent = flakes[i % flakes.length];
-        span.style.left = `${Math.random() * 100}vw`;
-        span.style.fontSize = `${10 + Math.random() * 14}px`;
-        span.style.animationDuration = `${8 + Math.random() * 12}s`;
-        span.style.animationDelay = `${Math.random() * 10}s`;
-        container.appendChild(span);
-      }
-    }
-
-    window.addEventListener('load', () => {
-      createSnow();
-      initFirebase();
-    });
-  </script>
-</body>
-</html>
+  <script>
+    (() => {
+      'use strict';
+
+      const PEER_PREFIX = 'adivina-villancico-v1-';
+      const AUDIO_CLIP_MS = 10000;
+      const ROUND_DURATION_MS = 15000;
+      const COUNTDOWN_MS = 3000;
+      const RESULTS_DISPLAY_MS = 6000;
+      const SYNC_BUFFER_MS = 650;
+      const RECONNECT_GRACE_MS = 45000;
+      const AFK_THRESHOLD = 2;
+      const BASE_POINTS = 1000;
+      const MAX_SPEED_BONUS
